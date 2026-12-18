@@ -1,0 +1,110 @@
+\chapter{Fundamentação Teórica e Trabalhos Relacionados}\label{chp:levantamento}
+
+Este capítulo apresenta os conceitos que fundamentam a abordagem utilizada. Inicialmente, são apresentados os classificadores avaliados. Em seguida, são discutidos redes convolucionais, aprendizado por transferência, ResNet-50, termografia infravermelha, desbalanceamento das classes, métricas, validação por animal, análise de incerteza e interpretabilidade. Ao final, é discutido o trabalho anterior realizado com o mesmo conjunto de dados.
+
+A termografia infravermelha registra a radiação térmica emitida por uma superfície e a representa por meio de uma imagem. Diferentemente de uma fotografia convencional, as cores indicam variações na radiação captada pela câmera. A técnica permite realizar medições sem contato direto, o que é útil em experimentos nos quais se deseja acompanhar o animal durante o movimento \cite{Silva2025}.
+
+No estudo que originou o conjunto de dados, a câmera foi posicionada acima da esteira e registrou os animais durante testes incrementais. Assim, cada imagem contém não apenas o rato, mas também elementos do ambiente experimental, como a esteira e marcações da câmera \cite{SilvaDataset2026}. A \Figura{fig:exemplo_termografico} apresenta um exemplo desse tipo de imagem.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.52\textwidth]{figuras/exemplo_termografico.jpg}
+    \caption{Exemplo de imagem termográfica presente no conjunto de dados.}
+    \label{fig:exemplo_termografico}
+\end{figure}
+
+\section{Classificadores}
+
+A regressão logística é um modelo linear que estima probabilidades para as classes. No caso multiclasse, as probabilidades podem ser obtidas por uma função \textit{softmax}. Por possuir uma fronteira de decisão linear, ela serve como uma referência simples e interpretável para avaliar a qualidade das características extraídas. O hiperparâmetro $C$ controla inversamente a intensidade da regularização: valores menores correspondem a uma regularização mais forte.
+
+A máquina de vetores de suporte (SVM, do inglês \textit{Support Vector Machine}) procura uma fronteira que maximize a margem entre as classes. O parâmetro $C$ controla o equilíbrio entre uma margem maior e a penalização dos erros de treinamento. Com um núcleo linear, a decisão é construída diretamente no espaço das características \cite{Cortes1995}.
+
+A floresta aleatória (RF, do inglês \textit{Random Forest}) combina várias árvores de decisão. Cada árvore é construída com aleatoriedade nas amostras e nas características consideradas. A predição final é obtida pela combinação das árvores, o que reduz a dependência de uma única estrutura e permite representar relações não lineares \cite{Breiman2001}.
+
+Uma rede neural multicamadas (MLP, do inglês \textit{Multilayer Perceptron}) é composta por camadas totalmente conectadas e funções de ativação não lineares. O modelo aprende combinações sucessivas das características de entrada. Técnicas como \textit{dropout}, regularização e parada antecipada podem ser utilizadas para reduzir o sobreajuste. Neste trabalho, a implementação foi realizada em PyTorch \cite{Paszke2019}.
+
+\section{Redes Convolucionais e Aprendizado por Transferência}
+
+Redes neurais convolucionais são modelos voltados ao processamento de dados organizados espacialmente, como imagens. As convoluções aplicam filtros que identificam padrões locais e compartilham os mesmos parâmetros em diferentes posições. Nas primeiras camadas, esses padrões costumam estar relacionados a bordas, contrastes e texturas. Nas camadas mais profundas, eles podem formar representações mais abstratas \cite{LeCun2015}.
+
+Além da aplicação de filtros locais, as redes convolucionais normalmente utilizam operações de redução espacial, como \textit{pooling} ou convoluções com passo maior que um. Essas operações diminuem a resolução dos mapas de ativação e ampliam gradualmente o campo receptivo das unidades. Com isso, as primeiras camadas tendem a representar padrões simples, enquanto as camadas posteriores combinam esses padrões em estruturas mais abrangentes. O compartilhamento de parâmetros reduz o número de pesos em comparação com uma camada totalmente conectada aplicada diretamente aos pixels, preservando a organização espacial da imagem \cite{LeCun2015}.
+
+O treinamento de uma rede profunda a partir do início costuma exigir muitos dados e recursos computacionais. No aprendizado por transferência, um modelo treinado previamente em uma base ampla é reutilizado em uma nova tarefa. As camadas iniciais podem preservar representações visuais gerais, enquanto as camadas finais são adaptadas ao novo conjunto. Essa adaptação pode ocorrer mantendo parte da rede congelada ou realizando o ajuste fino de seus parâmetros. A utilidade da transferência depende da relação entre a tarefa original e a nova tarefa, e diferenças entre os domínios podem exigir cautela na interpretação dos resultados \cite{Yosinski2014}.
+
+\section{ResNet-50}
+
+Redes muito profundas podem apresentar dificuldades de otimização: a inclusão de novas camadas nem sempre reduz o erro de treinamento. A arquitetura ResNet introduziu conexões de atalho, ou conexões residuais, que somam a entrada de um bloco à transformação aprendida por suas camadas. De forma simplificada, um bloco calcula
+
+\begin{equation}
+    \mathbf{y} = \mathcal{F}(\mathbf{x}) + \mathbf{x},
+\end{equation}
+
+\noindent em que $\mathbf{x}$ é a entrada e $\mathcal{F}(\mathbf{x})$ é a transformação residual. Esse caminho adicional facilita a propagação da informação e dos gradientes durante o treinamento \cite{He2016}.
+
+A ResNet-50 possui 50 camadas com parâmetros aprendidos e organiza seus blocos residuais em diferentes estágios. A implementação padrão disponibilizada pelo Torchvision, da biblioteca PyTorch, possui aproximadamente 25,6 milhões de parâmetros \cite{TorchvisionResNet50}. Ao final, uma operação de agregação espacial produz uma representação numérica da imagem, utilizada pela camada de classificação. Quando essa camada final é removida, a rede pode funcionar como extratora de características e fornecer um vetor para outro classificador.
+
+\section{Desbalanceamento das Classes}
+
+Segundo \textcite{HeGarcia2009}, um conjunto é desbalanceado quando algumas classes possuem mais exemplos que outras. Nessa situação, o modelo pode favorecer as classes mais representadas e ainda obter uma acurácia aparentemente elevada. Uma estratégia simples é a sobreamostragem aleatória, que replica exemplos das classes minoritárias somente no conjunto de treinamento. Outra possibilidade é atribuir pesos maiores, na função de custo, aos erros cometidos nas classes menos frequentes.
+
+Essas estratégias não garantem melhora. A repetição de exemplos pode favorecer o sobreajuste, e pesos elevados podem reduzir o desempenho em outras classes. Por isso, configurações balanceadas e não balanceadas devem ser comparadas utilizando exatamente os mesmos dados de teste \cite{HeGarcia2009}.
+
+\section{Métricas de Avaliação}
+
+A matriz de confusão é uma estrutura que organiza as classes reais nas linhas e as classes preditas nas colunas. Sua diagonal representa os acertos, enquanto as demais células mostram os tipos de confusão cometidos. A partir dela, podem ser calculadas medidas específicas para cada classe \cite{Brodersen2010}.
+
+Considerando uma classe como positiva, a precisão ($P$) mede a proporção de predições positivas que está correta:
+
+\begin{equation}
+    P = \frac{VP}{VP + FP}
+\end{equation}
+
+\noindent em que $VP$ representa os verdadeiros positivos e $FP$ os falsos positivos. O \textit{recall} ($R$) mede a proporção de exemplos reais da classe que foi identificada:
+
+\begin{equation}
+    R = \frac{VP}{VP + FN}
+\end{equation}
+
+\noindent em que $FN$ representa os falsos negativos. O F1 combina precisão e \textit{recall} por meio da média harmônica:
+
+\begin{equation}
+    F1 = 2 \cdot \frac{P \cdot R}{P + R}.
+\end{equation}
+
+\noindent Em um problema com $K$ classes, a acurácia balanceada (BA, do inglês \textit{Balanced Accuracy}) corresponde à média do \textit{recall} das classes:
+
+\begin{equation}
+    BA = \frac{1}{K}\sum_{k=1}^{K}R_{k}.
+\end{equation}
+
+\noindent Essa medida reduz a influência da diferença de tamanho entre as classes \cite{Brodersen2010}. Nas medidas macro, a métrica é calculada separadamente para cada classe e depois é obtida a média, atribuindo o mesmo peso a todas elas.
+
+\section{Validação por Animal e Análise de Incerteza}
+
+Quando várias imagens pertencem ao mesmo indivíduo, elas não podem ser tratadas como observações totalmente independentes. Imagens do mesmo animal podem compartilhar aparência, posição, enquadramento e condições da sessão. Caso um indivíduo apareça no treinamento e no teste, o resultado pode refletir o reconhecimento de particularidades daquele animal, em vez da generalização para novos indivíduos.
+
+Na validação \textit{leave-one-animal-out}, um animal completo é reservado para teste e os demais são usados no desenvolvimento do modelo. O processo é repetido até que todos tenham sido testados. Em amostras pequenas, os resultados podem variar bastante entre as divisões; por isso, essa variabilidade deve ser apresentada e discutida \cite{Varoquaux2018}.
+
+O \textit{bootstrap} estima a incerteza de uma medida por meio de reamostragens com reposição \cite{Efron1993}. Em dados agrupados, a unidade reamostrada deve acompanhar a unidade experimental. Portanto, quando o interesse está na variação entre animais, os ratos devem ser reamostrados como blocos, em vez de considerar cada imagem como uma observação independente.
+
+Se o conjunto contém $n$ animais, a $b$-ésima amostra \textit{bootstrap} pode ser representada por
+
+\begin{equation}
+    D^{*(b)} = \{D_{i_1}, D_{i_2}, \ldots, D_{i_n}\},
+\end{equation}
+
+\noindent em que cada índice $i_j$ é sorteado com reposição do conjunto $\{1,2,\ldots,n\}$.
+
+\section{Interpretabilidade e SHAP}
+
+Interpretabilidade é a capacidade de compreender, em algum nível, como as características de entrada participam das decisões de um modelo. Uma explicação pode ser global, quando descreve o comportamento do modelo em um conjunto de exemplos, ou local, quando se concentra em uma predição específica. Essa análise não substitui a avaliação quantitativa e não demonstra causalidade, mas pode revelar se o modelo utiliza regiões coerentes com o problema ou elementos potencialmente espúrios da cena \cite{TjoaGuan2021}.
+
+O SHAP atribui valores de contribuição às entradas de um modelo com base em conceitos da teoria dos jogos \cite{Lundberg2017}. Para uma saída analisada, valores positivos indicam entradas que aumentam a predição em relação a uma referência, enquanto valores negativos indicam entradas que a reduzem.
+
+Em imagens, pixels ou regiões vizinhas podem ser ocultados para observar como a saída do modelo se altera. Os mapas resultantes são explicações locais: descrevem uma predição específica e não comprovam causalidade.
+
+\section{Trabalho Relacionado}
+
+\textcite{Silva2025} construiu e avaliou uma abordagem para classificar domínios de intensidade do exercício a partir do mesmo conjunto de imagens termográficas. O trabalho comparou arquiteturas convolucionais pré-treinadas como extratoras de características e classificadores tradicionais. A combinação da ResNet-50 com floresta aleatória foi apontada como a mais eficaz entre as configurações analisadas.
+
+O presente trabalho utiliza essa investigação como ponto de partida, mas modifica o protocolo de avaliação. A ResNet-50 e os classificadores são ajustados novamente em cada divisão LOAO, sem acesso ao animal externo, e a variabilidade é calculada entre os 11 ratos. Além disso, são avaliados uma MLP em PyTorch, o agrupamento dos níveis de maior intensidade, estratégias de balanceamento, comparações pareadas e explicações locais com SHAP.

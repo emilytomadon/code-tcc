@@ -1,0 +1,272 @@
+\chapter{Resultados e Discussão}
+\label{chp:resultados}
+
+Este capítulo apresenta os resultados das duas tarefas de classificação a partir das predições externas dos 11 \textit{folds} LOAO. Inicialmente, são apresentadas as métricas globais dos problemas com quatro e três classes. Em seguida, são analisados o desempenho por classe, as comparações pareadas entre os modelos clássicos, a variabilidade entre os camundongos e as matrizes de confusão. Por fim, são discutidos os mapas de interpretabilidade obtidos com SHAP e as principais limitações dos resultados.
+
+\section{Resultados do problema com quatro classes}
+
+A \Tabela{tab:resultados_quatro_classes} apresenta as médias entre os 11 camundongos. As linhas estão ordenadas em ordem decrescente de acurácia balanceada. O maior valor de acurácia balanceada foi observado para a RF com sobreamostragem, com média de 0,5748 e intervalo de confiança de 95\% entre 0,4871 e 0,6627. A RF sem sobreamostragem alcançou 0,5744, diferença de apenas 0,0004. Esses valores devem ser analisados em conjunto com os intervalos de confiança e com as métricas por classe, especialmente para a classe \textit{severe}.
+
+\begin{table}[!htb]
+    \centering
+    \scriptsize
+    \caption{Resultados LOAO no problema com quatro classes. As medidas são médias entre os 11 camundongos.}
+    \label{tab:resultados_quatro_classes}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{llrrrrr}
+        \toprule
+        Configuração & Modelo & Ac. bal. & IC 95\% & Precisão macro & \textit{Recall} macro & F1 macro \\
+        \midrule
+        Sobreamostragem & RF  & 0,5748 & [0,4871; 0,6627] & 0,5963 & 0,5748 & 0,5460 \\
+        Original        & RF  & 0,5744 & [0,4828; 0,6652] & 0,5873 & 0,5744 & 0,5462 \\
+        Original        & LR  & 0,5540 & [0,4741; 0,6358] & 0,5926 & 0,5540 & 0,5248 \\
+        Pesos por classe & MLP & 0,5501 & [0,4710; 0,6340] & 0,5909 & 0,5501 & 0,5253 \\
+        Sobreamostragem & LR  & 0,5485 & [0,4658; 0,6313] & 0,5989 & 0,5485 & 0,5184 \\
+        Sobreamostragem & MLP & 0,5461 & [0,4645; 0,6295] & 0,5862 & 0,5461 & 0,5212 \\
+        \textit{Baseline} & MLP & 0,5453 & [0,4643; 0,6324] & 0,5905 & 0,5453 & 0,5210 \\
+        Sobreamostragem & SVM & 0,5273 & [0,4418; 0,6144] & 0,5618 & 0,5273 & 0,4927 \\
+        Original        & SVM & 0,5238 & [0,4409; 0,6094] & 0,5626 & 0,5238 & 0,4887 \\
+        \bottomrule
+    \end{tabular}
+    }
+\end{table}
+
+Nesta avaliação, o \textit{recall} macro coincide numericamente com a acurácia balanceada, pois ambos correspondem à média dos valores de \textit{recall} das classes consideradas em cada camundongo. Os intervalos são amplos e se sobrepõem. Por isso, o primeiro lugar no ranking não deve ser interpretado isoladamente como superioridade. A análise pareada, apresentada adiante, permite comparar os modelos sobre os mesmos camundongos, enquanto a análise por classe mostra se as intensidades mais críticas foram reconhecidas.
+
+\section{Resultados do problema com três classes}
+
+No problema com três classes, apresentado na \Tabela{tab:resultados_tres_classes}, as linhas também estão ordenadas em ordem decrescente de acurácia balanceada. A RF com sobreamostragem obteve a maior acurácia balanceada média, de 0,6352, com intervalo de confiança entre 0,5488 e 0,7143. Sem sobreamostragem, o resultado foi 0,6342. A MLP e a LR apresentaram valores próximos, de 0,6129 e 0,6127, respectivamente. Assim como no problema com quatro classes, a ordenação pelas médias não é suficiente para afirmar superioridade sem considerar a incerteza e o comportamento por classe.
+
+\begin{table}[!htb]
+    \centering
+    \scriptsize
+    \caption{Resultados LOAO no problema com três classes. As medidas são médias entre os 11 camundongos.}
+    \label{tab:resultados_tres_classes}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{llrrrrr}
+        \toprule
+        Configuração & Modelo & Ac. bal. & IC 95\% & Precisão macro & \textit{Recall} macro & F1 macro \\
+        \midrule
+        Sobreamostragem & RF  & 0,6352 & [0,5488; 0,7143] & 0,6669 & 0,6352 & 0,6126 \\
+        Original        & RF  & 0,6342 & [0,5493; 0,7110] & 0,6665 & 0,6342 & 0,6113 \\
+        Pesos por classe & MLP & 0,6129 & [0,5274; 0,6963] & 0,6389 & 0,6129 & 0,5856 \\
+        Original        & LR  & 0,6127 & [0,5335; 0,6859] & 0,6586 & 0,6127 & 0,5866 \\
+        Sobreamostragem & LR  & 0,6091 & [0,5315; 0,6809] & 0,6563 & 0,6091 & 0,5820 \\
+        Original        & SVM & 0,5930 & [0,5209; 0,6613] & 0,6329 & 0,5930 & 0,5595 \\
+        Sobreamostragem & SVM & 0,5911 & [0,5198; 0,6604] & 0,6307 & 0,5911 & 0,5569 \\
+        \bottomrule
+    \end{tabular}
+    }
+\end{table}
+
+O problema com três classes representa uma decisão diferente daquela avaliada no problema com quatro classes e, portanto, seus valores não devem ser usados para estabelecer uma comparação direta entre as duas tarefas. O agrupamento de \textit{heavy} e \textit{severe} foi avaliado como uma alternativa operacional conservadora: ambas representam intensidades elevadas nas quais seria importante sinalizar a necessidade de atenção ou interrupção do exercício, mesmo quando o modelo não consegue separá-las de forma confiável.
+
+\section{Resultados por classe}
+
+A \Tabela{tab:resultados_por_classe} mostra as métricas da RF com sobreamostragem, configuração que apresentou a maior acurácia balanceada média em cada tarefa. A tabela está organizada por tarefa e, dentro de cada tarefa, pela ordem das classes. No problema com quatro classes, essa configuração praticamente não reconheceu \textit{severe}: o \textit{recall} médio foi 0,0014 e o F1 médio foi 0,0028. Isso significa que quase todas as imagens dessa classe foram atribuídas a outros níveis de intensidade. Apesar da posição da RF no ranking global, esse resultado torna essa configuração inadequada para uma aplicação de segurança que dependa da identificação isolada de \textit{severe}.
+
+\begin{table}[!htb]
+    \centering
+    \scriptsize
+    \caption{Métricas por classe da RF com sobreamostragem, configuração com maior acurácia balanceada média em cada tarefa.}
+    \label{tab:resultados_por_classe}
+    \begin{tabular}{llrrrr}
+        \toprule
+        Tarefa & Classe & Precisão & \textit{Recall} & F1 & Suporte \\
+        \midrule
+        4 classes & \textit{warm-up} & 0,7564 & 0,6913 & 0,6696 & 12.141 \\
+        4 classes & \textit{moderate} & 0,5850 & 0,6414 & 0,5881 & 11.436 \\
+        4 classes & \textit{heavy} & 0,5655 & 0,5542 & 0,5290 & 6.850 \\
+        4 classes & \textit{severe} & 0,1667 & 0,0014 & 0,0028 & 1.391 \\
+        \midrule
+        3 classes & \textit{warm-up} & 0,7541 & 0,6897 & 0,6675 & 12.141 \\
+        3 classes & \textit{moderate} & 0,5841 & 0,6434 & 0,5889 & 11.436 \\
+        3 classes & \textit{heavy+severe} & 0,6658 & 0,5643 & 0,5783 & 8.241 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+No problema com três classes, a precisão de \textit{heavy+severe} foi 0,6658 e o \textit{recall} foi 0,5643. Isso indica que aproximadamente 56\% das imagens dessa classe foram identificadas corretamente pela RF com sobreamostragem, enquanto parte das predições positivas ainda estava incorreta. O agrupamento evitou exigir a separação entre duas classes com forte confusão e permitiu tratar as duas intensidades elevadas como uma condição de atenção.
+
+A análise das classes críticas em todos os modelos é apresentada na \Tabela{tab:classes_criticas_modelos}. A tabela está organizada primeiro por classe crítica e, dentro de cada grupo, em ordem decrescente de \textit{recall}. Para cada algoritmo, foi selecionada a configuração que obteve o maior \textit{recall} da classe indicada. A classe \textit{severe} ocorreu em apenas quatro camundongos, enquanto \textit{heavy+severe} ocorreu em dez. No problema com quatro classes, a MLP com pesos por classe apresentou o maior \textit{recall} de \textit{severe}, de 0,3415, mas com precisão de 0,2027. No problema com três classes, a LR sem sobreamostragem apresentou o maior \textit{recall} de \textit{heavy+severe}, de 0,6273, e precisão de 0,7089. Portanto, a configuração com maior acurácia balanceada global não foi a que melhor reconheceu as classes de maior intensidade.
+
+\begin{table}[!htb]
+    \centering
+    \scriptsize
+    \caption{Melhor configuração de cada algoritmo segundo o \textit{recall} da classe crítica. As medidas são médias apenas entre os camundongos que possuem a classe.}
+    \label{tab:classes_criticas_modelos}
+    \begin{tabular}{lllrrrr}
+        \toprule
+        Classe & Modelo & Configuração & Camundongos & Precisão & \textit{Recall} & F1 \\
+        \midrule
+        \textit{severe} & MLP & Pesos por classe & 4 & 0,2027 & 0,3415 & 0,2521 \\
+        \textit{severe} & LR  & Sobreamostragem & 4 & 0,2361 & 0,1020 & 0,1181 \\
+        \textit{severe} & SVM & Sobreamostragem & 4 & 0,2504 & 0,0930 & 0,1122 \\
+        \textit{severe} & RF  & Sobreamostragem & 4 & 0,1667 & 0,0014 & 0,0028 \\
+        \midrule
+        \textit{heavy+severe} & LR  & Original & 10 & 0,7089 & 0,6273 & 0,5985 \\
+        \textit{heavy+severe} & SVM & Original & 10 & 0,6511 & 0,6193 & 0,5861 \\
+        \textit{heavy+severe} & MLP & Pesos por classe & 10 & 0,6087 & 0,6174 & 0,5923 \\
+        \textit{heavy+severe} & RF  & Sobreamostragem & 10 & 0,6658 & 0,5643 & 0,5783 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Embora a MLP tenha aumentado o reconhecimento de \textit{severe}, seu \textit{recall} de 0,3415 ainda significa que a maior parte das imagens dessa classe não foi identificada corretamente. Da mesma forma, o \textit{recall} de 0,6273 da LR para \textit{heavy+severe} permanece insuficiente para considerar a aplicação pronta para uso prático.
+
+\section{Comparação pareada e variabilidade entre camundongos}
+
+A \Tabela{tab:comparacao_pareada} apresenta a diferença média de acurácia balanceada entre RF e os demais modelos clássicos. As linhas estão organizadas por tarefa e configuração, seguidas pelas comparações com LR e SVM. Quando o intervalo inclui zero, os resultados não sustentam uma diferença clara entre os modelos avaliados sobre os mesmos camundongos.
+
+\begin{table}[!htb]
+    \centering
+    \scriptsize
+    \caption{Comparações pareadas de acurácia balanceada entre modelos clássicos.}
+    \label{tab:comparacao_pareada}
+    \begin{tabular}{llrr}
+        \toprule
+        Tarefa & Comparação & Diferença média & IC 95\% \\
+        \midrule
+        4 classes & RF $-$ LR  & 0,0205 & [-0,0077; 0,0519] \\
+        4 classes & RF $-$ SVM & 0,0507 & [0,0154; 0,0876] \\
+        4 classes, sobreamostragem & RF $-$ LR  & 0,0263 & [-0,0022; 0,0583] \\
+        4 classes, sobreamostragem & RF $-$ SVM & 0,0475 & [0,0093; 0,0886] \\
+        3 classes & RF $-$ LR  & 0,0215 & [-0,0064; 0,0521] \\
+        3 classes & RF $-$ SVM & 0,0412 & [0,0050; 0,0794] \\
+        3 classes, sobreamostragem & RF $-$ LR  & 0,0261 & [-0,0030; 0,0569] \\
+        3 classes, sobreamostragem & RF $-$ SVM & 0,0440 & [0,0085; 0,0817] \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Em todos os cenários, o intervalo da diferença entre RF e LR incluiu zero. Portanto, embora a RF tenha apresentado a maior média, não foi observada uma vantagem clara sobre a LR. Nas comparações entre RF e SVM, os intervalos de \textit{bootstrap} ficaram acima de zero, indicando uma direção favorável à RF nesse procedimento.
+
+Como verificação complementar, foi aplicado o teste pareado de Wilcoxon sobre a acurácia balanceada dos 11 camundongos. Os valores de $p$ foram corrigidos pelo método de Holm para considerar as comparações múltiplas. Conforme a \Tabela{tab:wilcoxon_modelos}, as linhas estão organizadas pela mesma sequência de tarefas e configurações da tabela de comparações pareadas. Nenhuma comparação entre RF, LR e SVM permaneceu significativa ao nível de 5\% após a correção. Também não houve diferença significativa entre as versões original e com sobreamostragem de cada algoritmo; o menor valor corrigido foi 0,0684, obtido para a LR no problema com quatro classes. Assim, os resultados do \textit{bootstrap} sugerem uma possível vantagem da RF sobre a SVM, mas o teste de Wilcoxon com correção de Holm não fornece evidência suficiente para afirmar superioridade estatística entre os modelos.
+
+\begin{table}[!htb]
+    \centering
+    \scriptsize
+    \caption{Teste pareado de Wilcoxon para a acurácia balanceada da RF em comparação com LR e SVM. Os valores foram corrigidos pelo método de Holm.}
+    \label{tab:wilcoxon_modelos}
+    \begin{tabular}{llrr}
+        \toprule
+        Tarefa & Comparação & $p$ original & $p$ corrigido \\
+        \midrule
+        4 classes & RF $\times$ LR & 0,3203 & 1,0000 \\
+        4 classes & RF $\times$ SVM & 0,0420 & 0,5039 \\
+        4 classes, sobreamostragem & RF $\times$ LR & 0,2783 & 1,0000 \\
+        4 classes, sobreamostragem & RF $\times$ SVM & 0,1230 & 1,0000 \\
+        3 classes & RF $\times$ LR & 0,3652 & 1,0000 \\
+        3 classes & RF $\times$ SVM & 0,1748 & 1,0000 \\
+        3 classes, sobreamostragem & RF $\times$ LR & 0,2402 & 1,0000 \\
+        3 classes, sobreamostragem & RF $\times$ SVM & 0,1016 & 1,0000 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Os desvios padrão de acurácia balanceada ficaram próximos de 0,13 a 0,16. Essa variação mostra que o desempenho dependeu consideravelmente do camundongo mantido fora do treinamento. O resultado reforça a importância do LOAO: uma avaliação baseada em apenas um camundongo poderia produzir uma conclusão muito otimista ou muito pessimista, dependendo do indivíduo escolhido.
+
+A \Tabela{tab:resultados_por_camundongo_quatro} detalha as métricas da RF com sobreamostragem para cada camundongo no problema com quatro classes. As linhas estão ordenadas pelo identificador do camundongo, de 1 a 11; a coluna \textit{Fold} identifica a partição LOAO correspondente. Além da acurácia balanceada e do F1 macro, são indicadas as classes presentes e o \textit{recall} de cada classe. Os valores de acurácia balanceada variaram de 0,3349 a 0,8139, confirmando que a média global não representa igualmente todos os indivíduos.
+
+\begin{table}[!htb]
+    \centering
+    \scriptsize
+    \caption{Resultados da RF com sobreamostragem por camundongo no problema com quatro classes.}
+    \label{tab:resultados_por_camundongo_quatro}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{rrlrrrrrr}
+        \toprule
+        \textit{Fold} & Camundongo & Classes presentes & Ac. bal. & F1 macro & R-W & R-M & R-H & R-S \\
+        \midrule
+        1  & 1  & W, M, H, S & 0,3349 & 0,2960 & 0,8333 & 0,3076 & 0,1957 & 0,0029 \\
+        4  & 2  & W, M, H    & 0,5014 & 0,4954 & 0,8246 & 0,5534 & 0,1261 & -- \\
+        5  & 3  & W, M, H    & 0,3492 & 0,3289 & 0,5953 & 0,4524 & 0,0000 & -- \\
+        6  & 4  & W, M       & 0,6522 & 0,6102 & 0,5837 & 0,7208 & --     & -- \\
+        7  & 5  & W, M, H    & 0,7011 & 0,7075 & 0,7015 & 0,8529 & 0,5491 & -- \\
+        8  & 6  & W, M, H    & 0,7902 & 0,8051 & 0,8148 & 0,8994 & 0,6564 & -- \\
+        9  & 7  & W, M, H    & 0,8139 & 0,7734 & 0,8536 & 0,6160 & 0,9722 & -- \\
+        10 & 8  & W, M, H    & 0,6230 & 0,5592 & 0,1249 & 0,9232 & 0,8209 & -- \\
+        11 & 9  & W, M, H, S & 0,5275 & 0,5011 & 0,9952 & 0,6827 & 0,4323 & 0,0000 \\
+        2  & 10 & W, M, H, S & 0,5602 & 0,4937 & 0,9867 & 0,3731 & 0,8780 & 0,0028 \\
+        3  & 11 & W, M, H, S & 0,4690 & 0,4358 & 0,2905 & 0,6741 & 0,9113 & 0,0000 \\
+        \bottomrule
+    \end{tabular}
+    }
+    \vspace{1mm}
+
+    \raggedright\footnotesize W: \textit{warm-up}; M: \textit{moderate}; H: \textit{heavy}; S: \textit{severe}; R: \textit{recall}. O símbolo ``--'' indica que a classe não estava presente no camundongo avaliado.
+\end{table}
+
+A classe \textit{severe} estava presente em apenas quatro camundongos. A RF com sobreamostragem apresentou \textit{recall} de 0,0029 no camundongo 1, 0,0028 no camundongo 10 e 0,0000 nos camundongos 11 e 9. Esses valores mostram que a classe praticamente não foi reconhecida nesses indivíduos. Nesse grupo, a acurácia balanceada média foi 0,4729 e o F1 macro médio foi 0,4316. Nos sete camundongos sem essa classe, as médias foram 0,6330 e 0,6114, respectivamente. Essa diferença é apenas descritiva: o número de animais é pequeno, a presença de \textit{severe} altera o conjunto de classes incluídas nas métricas macro e outras diferenças individuais também podem influenciar o desempenho. Ainda assim, os resultados por camundongo reforçam a dificuldade de reconhecimento de \textit{severe} observada nas métricas por classe.
+
+A \Tabela{tab:resultados_por_camundongo_tres} apresenta a mesma análise para o problema com três classes. As linhas também estão ordenadas pelo identificador do camundongo, de 1 a 11. A acurácia balanceada variou de 0,3474 a 0,8114. O camundongo 4 não possuía imagens de \textit{heavy+severe}; nesse caso, a acurácia balanceada e o F1 macro foram calculados somente a partir de \textit{warm-up} e \textit{moderate}.
+
+\begin{table}[!htb]
+    \centering
+    \scriptsize
+    \caption{Resultados da RF com sobreamostragem por camundongo no problema com três classes.}
+    \label{tab:resultados_por_camundongo_tres}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{rrlrrrrr}
+        \toprule
+        \textit{Fold} & Camundongo & Classes presentes & Ac. bal. & F1 macro & R-W & R-M & R-HS \\
+        \midrule
+        1  & 1  & W, M, HS & 0,4574 & 0,4204 & 0,8247 & 0,2990 & 0,2484 \\
+        4  & 2  & W, M, HS & 0,5044 & 0,4995 & 0,8264 & 0,5697 & 0,1171 \\
+        5  & 3  & W, M, HS & 0,3474 & 0,3275 & 0,5867 & 0,4556 & 0,0000 \\
+        6  & 4  & W, M     & 0,6530 & 0,6118 & 0,5908 & 0,7151 & -- \\
+        7  & 5  & W, M, HS & 0,6999 & 0,7065 & 0,6959 & 0,8566 & 0,5472 \\
+        8  & 6  & W, M, HS & 0,7866 & 0,8018 & 0,8131 & 0,9062 & 0,6404 \\
+        9  & 7  & W, M, HS & 0,8114 & 0,7736 & 0,8553 & 0,6110 & 0,9679 \\
+        10 & 8  & W, M, HS & 0,6287 & 0,5645 & 0,1249 & 0,9293 & 0,8320 \\
+        11 & 9  & W, M, HS & 0,7109 & 0,6887 & 0,9952 & 0,6837 & 0,4537 \\
+        2  & 10 & W, M, HS & 0,7629 & 0,7426 & 0,9903 & 0,3837 & 0,9148 \\
+        3  & 11 & W, M, HS & 0,6243 & 0,6015 & 0,2838 & 0,6674 & 0,9218 \\
+        \bottomrule
+    \end{tabular}
+    }
+    \vspace{1mm}
+
+    \raggedright\footnotesize W: \textit{warm-up}; M: \textit{moderate}; HS: \textit{heavy+severe}; R: \textit{recall}. O símbolo ``--'' indica que a classe não estava presente no camundongo avaliado.
+\end{table}
+
+A \Figura{fig:matrizes_confusao_loao} apresenta as matrizes de confusão normalizadas e absolutas da RF com sobreamostragem para as duas tarefas. Na matriz normalizada de quatro classes, 69\% das imagens de \textit{warm-up}, 64\% das imagens de \textit{moderate} e 55\% das imagens de \textit{heavy} foram classificadas corretamente. Para \textit{severe}, o valor correto ficou próximo de zero, e aproximadamente 73\% das imagens foram classificadas como \textit{heavy}. Esse é um erro especialmente relevante para a aplicação, pois uma intensidade mais crítica é confundida com uma classe menos crítica. Na tarefa com três classes, 56\% das imagens de \textit{heavy+severe} foram reconhecidas, enquanto aproximadamente 35\% foram classificadas como \textit{moderate}. Os valores absolutos permitem observar também a influência das diferenças de suporte entre as classes.
+
+\IfFileExists{figuras/best_models_confusion_matrices.png}{
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\textwidth]{figuras/best_models_confusion_matrices.png}
+    \caption{Matrizes de confusão da RF com sobreamostragem, configuração com maior acurácia balanceada média em cada tarefa LOAO. À esquerda, médias normalizadas entre os camundongos; à direita, valores absolutos reunidos.}
+    \label{fig:matrizes_confusao_loao}
+\end{figure}
+}{}
+
+\section{Interpretação das imagens com SHAP}
+
+A análise SHAP foi aplicada à regressão logística. A LR não foi escolhida apenas por apresentar desempenho próximo ao da RF ou porque as comparações pareadas não sustentaram uma vantagem clara entre os modelos. A escolha considerou principalmente a possibilidade de obter diretamente probabilidades por meio de \texttt{predict\_proba}, a integração simples com o fluxo imagem--ResNet-50--classificador e a estrutura mais interpretável do modelo. O método SHAP é independente do tipo de classificador, mas sua aplicação direta às imagens possui custo computacional elevado; por isso, a análise não foi repetida para RF, SVM e MLP.
+
+As imagens explicadas pertencem ao conjunto de teste do \textit{fold} representativo 3 e, portanto, não foram usadas no treinamento do pipeline correspondente. Para cada classe real, foi selecionado um exemplo classificado corretamente e um exemplo classificado incorretamente, quando ambos estavam disponíveis. Cada linha das Figuras \ref{fig:shap_tres_classes} e \ref{fig:shap_quatro_classes} utiliza a mesma imagem de entrada e apresenta um mapa para cada possível classe de saída. Regiões vermelhas aumentam a probabilidade da classe indicada e regiões azuis reduzem essa probabilidade. As cores representam contribuição para a decisão, e não temperatura física.
+
+\begin{figure}[p]
+    \centering
+    \includegraphics[height=0.88\textheight,keepaspectratio]{figuras/shap_3classes_all_outputs_tcc.png}
+    \caption{Mapas SHAP da regressão logística no cenário com três classes. Para cada classe real, são apresentados um acerto e um erro; em cada linha, os três mapas correspondem às possíveis classes de saída para a mesma imagem de teste.}
+    \label{fig:shap_tres_classes}
+\end{figure}
+
+\begin{figure}[p]
+    \centering
+    \includegraphics[height=0.88\textheight,keepaspectratio]{figuras/shap_4classes_all_outputs_tcc.png}
+    \caption{Mapas SHAP da regressão logística no cenário com quatro classes. Para cada classe real, são apresentados um acerto e um erro; em cada linha, os quatro mapas correspondem às possíveis classes de saída para a mesma imagem de teste.}
+    \label{fig:shap_quatro_classes}
+\end{figure}
+
+Os mapas apresentaram contribuições tanto sobre o corpo do camundongo quanto em partes do ambiente. Em alguns exemplos, o tronco e o contorno corporal receberam contribuições positivas ou negativas; a cauda também apareceu em alguns casos, mas sem um padrão dominante consistente. Em outros exemplos, bordas da esteira, marcações da câmera e áreas externas ao camundongo influenciaram as saídas. Nos mapas de quatro classes, as contribuições para \textit{severe} foram pequenas em várias imagens que não pertenciam a essa classe e ficaram mais visíveis nos exemplos de \textit{severe}. Isso não significa que o modelo tenha reconhecido bem essa classe, pois a análise quantitativa mostrou baixo \textit{recall}. Portanto, a LR utiliza informação visual relacionada ao camundongo, mas não exclusivamente fisiológica. Esse resultado indica a necessidade de cautela e sugere que a segmentação do camundongo pode reduzir a influência do ambiente.
+
+\section{Síntese e limitações}
+
+O maior resultado médio de acurácia balanceada foi obtido pela RF com sobreamostragem no problema com três classes, com valor de 0,6352. Entretanto, nenhuma comparação do teste de Wilcoxon permaneceu significativa após a correção de Holm. A MLP apresentou desempenho competitivo e, embora não tenha alcançado a maior acurácia balanceada global, obteve o maior \textit{recall} de \textit{severe}. A sobreamostragem causou mudanças muito pequenas e não demonstrou benefício consistente.
+
+A principal dificuldade foi a identificação isolada de \textit{severe}. A MLP com pesos por classe apresentou o maior \textit{recall} dessa classe, de 0,3415, enquanto a RF com sobreamostragem atingiu apenas 0,0014. Esses valores mostram que as métricas globais não devem ser interpretadas sem observar o desempenho por classe. O cenário com \textit{heavy+severe} representa uma tarefa diferente, na qual as intensidades elevadas são reunidas em uma condição conservadora de atenção. Essa formulação é coerente com o objetivo de auxiliar a interrupção do exercício diante de intensidades potencialmente prejudiciais, pois deixar de sinalizar uma condição elevada pode ser mais grave do que confundir \textit{heavy} com \textit{severe}. A LR apresentou o maior \textit{recall} para a classe agrupada, de 0,6273, mas esse resultado ainda permanece insuficiente para uso prático.
+
+Embora existam 31.818 imagens, a diversidade biológica é limitada a 11 camundongos. Alguns camundongos não possuem todas as classes, e as métricas macro precisaram considerar apenas as classes presentes em cada indivíduo. Além disso, imagens próximas no tempo podem ser muito semelhantes. O LOAO e o \textit{bootstrap} por camundongo reduzem avaliações excessivamente otimistas, mas os intervalos ainda são amplos. Por isso, os resultados devem ser entendidos como evidência inicial de viabilidade, e não como validação definitiva para aplicação prática.

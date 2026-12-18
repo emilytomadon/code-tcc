@@ -1,0 +1,44 @@
+\chapter{Introdução}\label{chp:introducao}
+
+A intensidade do exercício está relacionada a diferentes respostas fisiológicas do organismo. Em estudos experimentais, a identificação das transições entre domínios de intensidade contribui para compreender o esforço realizado durante um teste incremental. A determinação desses domínios costuma envolver medidas fisiológicas e pode exigir procedimentos invasivos, como a coleta de amostras sanguíneas. Segundo \textcite{Silva2025}, a termografia infravermelha representa uma alternativa não invasiva para registrar alterações na distribuição da temperatura corporal durante o exercício.
+
+A termografia produz imagens a partir da radiação infravermelha emitida pelas superfícies. Em um ambiente experimental, essas imagens permitem acompanhar tanto o animal quanto elementos da cena ao longo do teste. Entretanto, a temperatura observada pode variar com a posição do animal, o enquadramento, a esteira e outras condições de aquisição. Por isso, a interpretação das imagens exige cuidado. Conforme \textcite{Silva2025,SilvaDataset2026}, a classificação automática também deve ser avaliada em animais que não participaram do treinamento.
+
+O presente trabalho utiliza imagens termográficas obtidas em um protocolo experimental com camundongos. A descrição detalhada do conjunto de dados, da aquisição das imagens e da definição dos rótulos é apresentada no capítulo de Metodologia. Neste texto, os domínios são referidos como \textit{warm-up}, \textit{moderate}, \textit{heavy} e \textit{severe}, conforme a nomenclatura adotada no conjunto de dados.
+
+\textcite{Silva2025} investigou a classificação desses domínios utilizando arquiteturas convolucionais como extratoras de características e classificadores tradicionais. O presente trabalho parte dessa investigação e concentra-se na avaliação da generalização entre indivíduos. Como várias imagens pertencem ao mesmo animal e a momentos próximos de uma mesma sessão, uma divisão aleatória poderia colocar registros do mesmo camundongo no treinamento e no teste. Para reduzir esse risco, foi adotada a validação \textit{leave-one-animal-out} (LOAO), com 11 partições, reservando sempre um animal para teste.
+
+Além do desempenho médio, este trabalho considera a variação entre animais por meio de reamostragem no nível do camundongo. Os detalhes do ajuste da ResNet-50, da extração de características, dos classificadores e da análise de incerteza são apresentados no capítulo de Metodologia.
+
+A identificação dos domínios de intensidade pode auxiliar a análise dos testes incrementais sem acrescentar um procedimento invasivo. Em uma aplicação futura, o reconhecimento de intensidades elevadas poderia apoiar a interrupção do exercício antes da exposição prolongada ao esforço e de possíveis lesões. Por isso, erros envolvendo os domínios \textit{heavy} e \textit{severe} são mais relevantes para essa finalidade do que confusões entre \textit{warm-up} e \textit{moderate}. Além das métricas globais, este trabalho analisa o desempenho por classe, com atenção especial aos dois domínios de maior intensidade.
+
+\section{Problema de pesquisa}
+
+Este trabalho busca responder à seguinte questão: \textit{em que medida características extraídas de imagens termográficas por uma ResNet-50 permitem classificar os domínios de intensidade do exercício em camundongos que não foram vistos durante o treinamento?}
+
+Também são investigadas as seguintes questões complementares:
+
+\begin{enumerate}
+    \renewcommand{\labelenumi}{(\roman{enumi})}
+    \item Como o desempenho varia quando \textit{heavy} e \textit{severe} são mantidas separadas ou reunidas em uma única classe?
+    \item Estratégias de balanceamento e diferentes classificadores alteram o desempenho e a estabilidade dos resultados entre os animais?
+\end{enumerate}
+
+\section{Objetivos}
+
+O objetivo geral é avaliar uma abordagem computacional para classificar domínios de intensidade do exercício em camundongos a partir de imagens termográficas, considerando sua capacidade de generalizar para animais não utilizados no treinamento.
+
+Os objetivos específicos são:
+
+\begin{itemize}
+    \item Avaliar o desempenho da classificação em animais não vistos por meio da validação LOAO;
+    \item Comparar regressão logística, máquina de vetores de suporte, floresta aleatória e rede neural multicamadas sobre a mesma representação visual;
+    \item Analisar separadamente as tarefas com quatro classes e com o agrupamento de \textit{heavy} e \textit{severe};
+    \item Verificar o efeito da sobreamostragem e dos pesos por classe sobre o desempenho;
+    \item Quantificar a variabilidade dos resultados entre os animais por meio de \textit{bootstrap};
+    \item Analisar, com SHAP, quais regiões das imagens contribuem para as predições da combinação entre ResNet-50 e regressão logística.
+\end{itemize}
+
+\section{Organização do trabalho}
+
+Além desta introdução, o \Capitulo{chp:levantamento} apresenta a fundamentação teórica e o trabalho relacionado. O \Capitulo{chp:desenvolvimento} descreve o conjunto de dados e a metodologia. O \Capitulo{chp:resultados} apresenta e discute os resultados. Por fim, o \Capitulo{chp:conclusoes} reúne as conclusões, as limitações e as possibilidades de continuidade.

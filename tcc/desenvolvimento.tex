@@ -1,0 +1,161 @@
+\chapter{Metodologia}
+\label{chp:desenvolvimento}
+
+Este capítulo descreve o conjunto de dados, as tarefas de classificação, a separação dos animais, o ajuste da ResNet-50, os classificadores e os procedimentos de avaliação. Todas as etapas que utilizam treinamento ou seleção de parâmetros foram executadas sem acesso ao camundongo reservado para o teste externo.
+
+\section{Conjunto de dados}
+
+O conjunto de dados utilizado é denominado \textit{Thermographic imaging of physiological transitions in mice during incremental exercise} e foi disponibilizado no Repositório de Dados de Pesquisa da Unicamp sob licença CC BY-NC 4.0 \cite{SilvaDataset2026}. A base também foi utilizada na dissertação de Silva \cite{Silva2025}. Nesse trabalho anterior, a combinação da ResNet-50 com floresta aleatória apresentou o melhor desempenho entre as configurações avaliadas. A principal diferença do presente estudo é a avaliação LOAO completa, incluindo um novo ajuste da extratora para cada camundongo externo e a análise da incerteza entre os animais.
+
+O conjunto contém 31.818 imagens JPEG, com resolução original de 360 por 306 pixels. As imagens foram obtidas durante testes incrementais em esteira com 11 camundongos da linhagem C57BL/6J, com 120 dias de idade. A câmera FLIR One Pro foi posicionada 28 cm acima da esteira. Os experimentos foram realizados no Laboratório de Fisiologia Aplicada ao Esporte da Universidade Estadual de Campinas e aprovados pelo protocolo CEUA 4940-1/2018 \cite{SilvaDataset2026}.
+
+As imagens estão organizadas em quatro classes: \textit{warm-up}, \textit{moderate}, \textit{heavy} e \textit{severe}. A distribuição é apresentada na \Tabela{tab:distribuicao_dados}. A classe \textit{severe} contém 1.391 imagens e é consideravelmente menor que as demais.
+
+\begin{table}[!htb]
+    \centering
+    \caption{Distribuição das imagens por classe.}
+    \label{tab:distribuicao_dados}
+    \begin{tabular}{lr}
+        \toprule
+        Classe & Quantidade de imagens \\
+        \midrule
+        \textit{warm-up} & 12.141 \\
+        \textit{moderate} & 11.436 \\
+        \textit{heavy} & 6.850 \\
+        \textit{severe} & 1.391 \\
+        \midrule
+        Total & 31.818 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+A distribuição das classes também varia entre os camundongos, conforme a \Tabela{tab:distribuicao_por_camundongo} e a \Figura{fig:distribuicao_por_camundongo}. Em particular, os camundongos 2 a 8 não possuem imagens da classe \textit{severe}, e o camundongo 4 também não possui imagens da classe \textit{heavy}. Essa diferença entre os indivíduos deve ser considerada na interpretação dos resultados obtidos em cada divisão externa.
+
+\begin{table}[!htb]
+    \centering
+    \caption{Distribuição das imagens por classe e por camundongo.}
+    \label{tab:distribuicao_por_camundongo}
+    \begin{tabular}{rrrrrr}
+        \toprule
+        Camundongo & \textit{warm-up} & \textit{moderate} & \textit{heavy} & \textit{severe} & Total \\
+        \midrule
+        1  & 1.386 & 1.388 & 1.390 & 349 & 4.513 \\
+        2  & 1.106 & 1.104 & 111 & 0 & 2.321 \\
+        3  & 934 & 935 & 223 & 0 & 2.092 \\
+        4  & 1.266 & 530 & 0 & 0 & 1.796 \\
+        5  & 1.062 & 1.067 & 530 & 0 & 2.659 \\
+        6  & 1.172 & 1.173 & 748 & 0 & 3.093 \\
+        7  & 1.175 & 1.185 & 467 & 0 & 2.827 \\
+        8  & 985 & 990 & 363 & 0 & 2.338 \\
+        9  & 1.035 & 1.037 & 1.041 & 180 & 3.293 \\
+        10 & 1.132 & 1.131 & 1.131 & 723 & 4.117 \\
+        11 & 888 & 896 & 846 & 139 & 2.769 \\
+        \midrule
+        Total & 12.141 & 11.436 & 6.850 & 1.391 & 31.818 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=\textwidth]{figuras/distribuicao_classes_por_camundongo.png}
+    \caption{Distribuição das imagens por classe e por camundongo.}
+    \label{fig:distribuicao_por_camundongo}
+\end{figure}
+
+Foram avaliadas duas tarefas independentes. A primeira manteve as quatro classes originais. Na segunda, \textit{heavy} e \textit{severe} foram reunidas em \textit{heavy+severe}, formando um problema com três classes. O agrupamento foi analisado porque as duas classes representam os níveis de maior intensidade e a quantidade reduzida de exemplos de \textit{severe} poderia dificultar sua identificação isolada. Os resultados das duas tarefas não são diretamente equivalentes, pois o agrupamento modifica o problema de classificação.
+
+\section{Protocolo de avaliação por animal}
+
+Como cada camundongo possui muitas imagens, uma separação aleatória poderia colocar imagens do mesmo indivíduo no treinamento e no teste. Nesse caso, o classificador poderia aprender características específicas do animal, da sessão de aquisição ou do ambiente. Para reduzir esse risco, foi utilizada a validação \textit{leave-one-animal-out}.
+
+O procedimento foi composto por 11 \textit{folds} externos. Em cada \textit{fold}, um camundongo foi utilizado exclusivamente como teste e os outros dez formaram o conjunto disponível para treinamento e validação. Dessa forma, cada animal foi testado exatamente uma vez. Nenhuma imagem do camundongo de teste participou do ajuste da ResNet-50, da seleção de hiperparâmetros ou do treinamento dos classificadores.
+
+As divisões internas também foram agrupadas pelo identificador do animal. Para o ajuste fino da ResNet-50, uma divisão interna foi selecionada entre cinco alternativas geradas com \textit{StratifiedGroupKFold}, dando preferência a uma validação com todas as classes e distribuição próxima à do conjunto de treinamento. Para os modelos clássicos, a busca de hiperparâmetros utilizou três \textit{folds} internos agrupados por camundongo.
+
+\section{Preparação das imagens e extração de características}
+
+As imagens foram redimensionadas e recortadas para 224 por 224 pixels, convertidas em tensores e normalizadas com os parâmetros do ImageNet. Foi utilizada uma ResNet-50 com pesos pré-treinados nesse banco \cite{He2016}. Uma rede independente foi ajustada em cada \textit{fold} externo.
+
+O pré-treinamento no ImageNet foi realizado originalmente para classificar imagens em 1.000 categorias de objetos. Para adaptar a rede ao problema de classificação da intensidade do exercício, a camada final original foi substituída por uma camada com três ou quatro saídas, conforme a tarefa. Os parâmetros das camadas iniciais permaneceram congelados, preservando as representações visuais aprendidas no ImageNet, enquanto o bloco \textit{layer4} e a nova camada final de classificação foram ajustados com as imagens termográficas. Esse ajuste parcial permitiu adaptar as representações mais específicas da rede ao novo domínio sem treiná-la novamente desde o início. O melhor estado foi escolhido pela acurácia balanceada da validação interna. A \Tabela{tab:hiperparametros_resnet} apresenta os principais hiperparâmetros.
+
+\begin{table}[!htb]
+    \centering
+    \caption{Configuração do ajuste fino da ResNet-50.}
+    \label{tab:hiperparametros_resnet}
+    \begin{tabular}{ll}
+        \toprule
+        Parâmetro & Valor \\
+        \midrule
+        Pesos iniciais & ImageNet \\
+        Tamanho da entrada & $224 \times 224$ pixels \\
+        Camadas ajustadas & \textit{layer4} e camada final \\
+        Épocas máximas & 3 \\
+        Tamanho do lote & 32 \\
+        Otimizador & AdamW \\
+        Taxa de aprendizado da \textit{layer4} & $10^{-5}$ \\
+        Taxa de aprendizado da camada final & $10^{-4}$ \\
+        Decaimento de peso & $10^{-4}$ \\
+        Função de custo & Entropia cruzada ponderada \\
+        Critério de seleção & Acurácia balanceada de validação \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Após o ajuste, a camada final de classificação foi removida. A rede passou a produzir um vetor de 2.048 características para cada imagem. Assim, as características de cada camundongo de teste foram geradas por uma extratora que não utilizou imagens daquele indivíduo durante o ajuste.
+
+\section{Cenários e modelos de classificação}
+
+Para os modelos clássicos, foram avaliados quatro cenários: quatro classes com a distribuição original; quatro classes com sobreamostragem; três classes com a distribuição original; e três classes com sobreamostragem. A sobreamostragem aleatória duplicou somente exemplos das classes minoritárias do conjunto de ajuste, sem alterar a validação ou o teste.
+
+Os vetores da ResNet-50 foram utilizados por regressão logística (LR), máquina de vetores de suporte linear (SVM) e floresta aleatória (RF), implementadas com Scikit-learn \cite{Pedregosa2011}. LR e SVM receberam padronização das características. A seleção foi realizada pela acurácia balanceada média na validação interna agrupada por camundongo. A grade completa é apresentada na \Tabela{tab:grade_modelos_classicos}.
+
+\begin{table}[!htb]
+    \centering
+    \caption{Hiperparâmetros avaliados nos modelos clássicos.}
+    \label{tab:grade_modelos_classicos}
+    \begin{tabular}{lll}
+        \toprule
+        Modelo & Hiperparâmetro & Valores avaliados \\
+        \midrule
+        LR & $C$ & 0,01; 0,1; 1; 10 \\
+        LR & Solucionador & \textit{lbfgs} \\
+        SVM linear & $C$ & 0,01; 0,1; 1; 10 \\
+        RF & Número de árvores & 200; 500 \\
+        RF & Profundidade máxima & sem limite; 20 \\
+        RF & Amostras mínimas por folha & 1; 3 \\
+        RF & Características por divisão & raiz quadrada \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Também foi treinada uma MLP com PyTorch \cite{Paszke2019}. Sua entrada possui 2.048 valores, seguida por camadas com 512 e 128 unidades, ativação ReLU e \textit{dropout} de 0,3. A saída contém três ou quatro unidades, conforme a tarefa. O treinamento utilizou entropia cruzada, otimizador Adam, taxa de aprendizado de $10^{-3}$, lotes de 64 amostras e parada antecipada com paciência de oito épocas.
+
+Foram consideradas quatro configurações da MLP:
+
+\begin{enumerate}
+    \item \textit{baseline}: manteve as quatro classes e a distribuição original do conjunto de ajuste;
+    \item pesos por classe: manteve as quatro classes, mas aplicou pesos na função de custo para aumentar a contribuição das classes com menos exemplos;
+    \item sobreamostragem: utilizou as quatro classes e sobreamostragem aleatória das classes minoritárias no conjunto de ajuste;
+    \item três classes com pesos: reuniu \textit{heavy} e \textit{severe} em uma única classe e aplicou pesos por classe ao problema com três classes.
+\end{enumerate}
+
+Cada configuração foi repetida quatro vezes em cada \textit{fold}. A repetição levada ao teste foi selecionada pela acurácia balanceada da validação por animais, sem consultar o camundongo externo.
+
+\section{Reprodutibilidade}
+
+Os códigos dos notebooks utilizados na preparação dos dados, extração de características, treinamento, avaliação, análise de incerteza e geração das explicações SHAP estão disponíveis no repositório público \url{https://github.com/emilytomadon/code-tcc}. O repositório também informa a organização dos arquivos necessários para reproduzir as etapas computacionais. Os dados termográficos não são redistribuídos pelo código e devem ser obtidos conforme as condições de acesso do conjunto original \cite{SilvaDataset2026}.
+
+\section{Métricas e análise de incerteza}
+
+A acurácia balanceada foi adotada como métrica principal. Também foram calculadas acurácia, precisão macro, \textit{recall} macro, F1 macro e, para cada classe, precisão, \textit{recall} e F1. As matrizes de confusão foram analisadas em valores absolutos e normalizadas por classe real.
+
+Alguns camundongos não possuem exemplos de todas as classes. Como as métricas macro correspondem à média das métricas obtidas para as classes avaliadas \cite{Sokolova2009}, a precisão macro, o \textit{recall} macro e o F1 macro de cada camundongo foram calculados somente sobre as classes presentes naquele indivíduo, evitando que uma classe inexistente no respectivo conjunto de teste fosse contabilizada como desempenho zero. A acurácia balanceada seguiu o mesmo critério e foi calculada como a média do \textit{recall} das classes presentes no camundongo avaliado. Depois, foi obtida a média dos 11 resultados, atribuindo o mesmo peso a cada animal. A precisão, o \textit{recall} e o F1 específicos de uma classe foram calculados apenas para os camundongos que continham exemplos dessa classe e, em seguida, tiveram seus resultados médios obtidos entre esses animais.
+
+Neste trabalho, a incerteza representa quanto as estimativas das métricas podem variar em razão das diferenças entre os 11 camundongos avaliados, e não a incerteza de uma predição individual do modelo. Essa incerteza foi estimada com 10.000 reamostragens \textit{bootstrap} dos 11 camundongos \cite{Efron1993}. A unidade reamostrada foi o animal. Também foi realizado um \textit{bootstrap} pareado das diferenças de acurácia balanceada entre os modelos clássicos. Esse procedimento utilizou as predições externas já produzidas pelo LOAO e não repetiu os treinamentos.
+
+\section{Análise de interpretabilidade}
+
+O SHAP foi aplicado à combinação ResNet-50 e regressão logística nos problemas com três e quatro classes \cite{Lundberg2017}. Um \textit{wrapper} recebeu a imagem, aplicou a extratora correspondente ao \textit{fold}, produziu as 2.048 características e retornou as probabilidades da LR com \texttt{predict\_proba}. Dessa forma, as duas etapas foram apresentadas ao explicador como uma única função.
+
+Foi escolhido um \textit{fold} externo cujo desempenho ficou próximo à mediana dos 11 camundongos. Para cada classe, foram procurados um exemplo correto e um incorreto no conjunto de teste. Dentro de cada grupo, foi selecionada uma imagem com confiança próxima à mediana. O conjunto de referência, denominado \textit{background}, foi formado por seis imagens do treinamento. Essas imagens representam a entrada de referência em relação à qual o SHAP estima quanto as regiões da imagem explicada aumentam ou reduzem a probabilidade de cada classe. O explicador dividiu cada imagem em regiões menores e avaliou diferentes combinações dessas regiões ocultadas para estimar suas contribuições. Foram realizadas até 8.000 chamadas ao \textit{pipeline} por tarefa durante esse processo.
